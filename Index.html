@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Neon Slots</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { background: radial-gradient(circle at top, #1e1b4b, #090d16); color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+  .machine { width: 100%; max-width: 400px; background: #131a2a; border: 2px solid #f59e0b; border-radius: 28px; padding: 22px 18px; box-shadow: 0 0 35px rgba(245, 158, 11, 0.25); text-align: center; }
+  .title { font-size: 26px; font-weight: 900; letter-spacing: 1px; background: linear-gradient(90deg, #fbbf24, #f43f5e); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 14px; }
+  
+  .stats { display: flex; justify-content: space-between; background: #0b101d; padding: 12px 16px; border-radius: 16px; border: 1px solid #1e293b; margin-bottom: 18px; }
+  .stat-box { text-align: left; }
+  .stat-lbl { font-size: 11px; color: #94a3b8; text-transform: uppercase; }
+  .stat-val { font-size: 20px; font-weight: 800; color: #fbbf24; margin-top: 2px; }
+
+  .reels { display: flex; justify-content: space-between; gap: 10px; background: #070a12; padding: 14px; border-radius: 20px; border: 2px solid #334155; margin-bottom: 16px; box-shadow: inset 0 6px 16px rgba(0,0,0,0.8); }
+  .reel { flex: 1; height: 110px; background: linear-gradient(180deg, #1e293b 0%, #0f172a 50%, #1e293b 100%); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 54px; border: 1px solid #475569; transition: transform 0.1s; }
+  .reel.win { border-color: #22c55e; box-shadow: 0 0 20px rgba(34, 197, 94, 0.6); transform: scale(1.05); }
+
+  .msg { min-height: 28px; font-size: 15px; font-weight: bold; color: #38bdf8; margin-bottom: 16px; display: flex; align-items: center; justify-content: center; }
+  .msg.jackpot { color: #4ade80; font-size: 18px; }
+
+  .bets { display: flex; gap: 8px; margin-bottom: 16px; }
+  .bet-btn { flex: 1; padding: 10px; border-radius: 12px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-weight: bold; font-size: 14px; cursor: pointer; }
+  .bet-btn.active { border-color: #fbbf24; background: rgba(251, 191, 36, 0.15); color: #fbbf24; }
+
+  .spin-btn { width: 100%; padding: 18px; border-radius: 18px; border: none; background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff; font-size: 20px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 8px 25px rgba(239, 68, 68, 0.4); transition: transform 0.1s; }
+  .spin-btn:active { transform: scale(0.96); }
+  .spin-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .bonus-btn { width: 100%; padding: 12px; border-radius: 12px; border: 1px dashed #38bdf8; background: rgba(56, 189, 248, 0.1); color: #38bdf8; font-size: 14px; font-weight: bold; margin-top: 12px; cursor: pointer; display: none; }
+
+  .rules { margin-top: 18px; padding-top: 14px; border-top: 1px solid #1e293b; font-size: 12px; color: #94a3b8; display: flex; justify-content: space-around; }
+</style>
+</head>
+<body>
+
+<div class="machine">
+  <div class="title">🎰 NEON SLOTS</div>
+
+  <div class="stats">
+    <div class="stat-box">
+      <div class="stat-lbl">Виртуальные очки</div>
+      <div class="stat-val" id="balanceEl">1000</div>
+    </div>
+    <div class="stat-box" style="text-align:right;">
+      <div class="stat-lbl">Ставка</div>
+      <div class="stat-val" id="betEl" style="color:#fff;">50</div>
+    </div>
+  </div>
+
+  <div class="reels">
+    <div class="reel" id="r1">🍒</div>
+    <div class="reel" id="r2">💎</div>
+    <div class="reel" id="r3">7️⃣</div>
+  </div>
+
+  <div class="msg" id="msgEl">Нажми КРУТИТЬ для старта!</div>
+
+  <div class="bets">
+    <button type="button" class="bet-btn" id="b20">Ставка 20</button>
+    <button type="button" class="bet-btn active" id="b50">Ставка 50</button>
+    <button type="button" class="bet-btn" id="b100">Ставка 100</button>
+  </div>
+
+  <button type="button" class="spin-btn" id="spinBtn">🎰 КРУТИТЬ</button>
+  <button type="button" class="bonus-btn" id="bonusBtn">🎁 Пополнить +500 демо-очков</button>
+
+  <div class="rules">
+    <span>7️⃣7️⃣7️⃣ = ×15</span>
+    <span>💎💎💎 = ×10</span>
+    <span>🍒🍒🍒 = ×5</span>
+    <span>2 совп. = ×2</span>
+  </div>
+</div>
+
+<script>
+  var balance = 1000;
+  var currentBet = 50;
+  var isSpinning = false;
+
+  function getSymbol(n) {
+    if (n === 1) return '🍒';
+    if (n === 2) return '🍋';
+    if (n === 3) return '🍇';
+    if (n === 4) return '🔔';
+    if (n === 5) return '💎';
+    return '7️⃣';
+  }
+
+  function randomNum() {
+    return Math.floor(Math.random() * 6) + 1;
+  }
+
+  function setBet(val, btnId) {
+    if (isSpinning) return;
+    currentBet = val;
+    document.getElementById('betEl').innerText = val;
+    document.getElementById('b20').className = 'bet-btn';
+    document.getElementById('b50').className = 'bet-btn';
+    document.getElementById('b100').className = 'bet-btn';
+    document.getElementById(btnId).className = 'bet-btn active';
+  }
+
+  document.getElementById('b20').onclick = function() { setBet(20, 'b20'); };
+  document.getElementById('b50').onclick = function() { setBet(50, 'b50'); };
+  document.getElementById('b100').onclick = function() { setBet(100, 'b100'); };
+
+  function updateBalance() {
+    document.getElementById('balanceEl').innerText = balance;
+    if (balance < 20) {
+      document.getElementById('bonusBtn').style.display = 'block';
+    } else {
+      document.getElementById('bonusBtn').style.display = 'none';
+    }
+  }
+
+  document.getElementById('bonusBtn').onclick = function() {
+    balance = balance + 500;
+    updateBalance();
+    document.getElementById('msgEl').innerText = '🎁 Начислено +500 демо-очков!';
+    document.getElementById('msgEl').className = 'msg';
+  };
+
+  document.getElementById('spinBtn').onclick = function() {
+    if (isSpinning) return;
+    var msgEl = document.getElementById('msgEl');
+
+    if (balance < currentBet) {
+      msgEl.innerText = 'Недостаточно очков! Снизь ставку или возьми бонус';
+      msgEl.className = 'msg';
+      return;
+    }
+
+    isSpinning = true;
+    balance = balance - currentBet;
+    updateBalance();
+
+    var r1 = document.getElementById('r1');
+    var r2 = document.getElementById('r2');
+    var r3 = document.getElementById('r3');
+    var spinBtn = document.getElementById('spinBtn');
+
+    r1.className = 'reel';
+    r2.className = 'reel';
+    r3.className = 'reel';
+    spinBtn.disabled = true;
+    msgEl.innerText = 'Барабаны вращаются...';
+    msgEl.className = 'msg';
+
+    var ticks = 0;
+    var timer = setInterval(function() {
+      ticks = ticks + 1;
+      if (ticks < 12) r1.innerText = getSymbol(randomNum());
+      if (ticks < 18) r2.innerText = getSymbol(randomNum());
+      if (ticks < 24) r3.innerText = getSymbol(randomNum());
+
+      if (ticks >= 24) {
+        clearInterval(timer);
+        var n1 = randomNum();
+        var n2 = randomNum();
+        var n3 = randomNum();
+
+        r1.innerText = getSymbol(n1);
+        r2.innerText = getSymbol(n2);
+        r3.innerText = getSymbol(n3);
+
+        var win = 0;
+        if (n1 === n2 && n2 === n3) {
+          var mult = n1 === 6 ? 15 : (n1 === 5 ? 10 : 5);
+          win = currentBet * mult;
+          r1.className = 'reel win';
+          r2.className = 'reel win';
+          r3.className = 'reel win';
+          msgEl.innerText = '🔥 ДЖЕКПОТ! +' + win + ' очков!';
+          msgEl.className = 'msg jackpot';
+        } else if (n1 === n2 || n2 === n3 || n1 === n3) {
+          win = currentBet * 2;
+          if (n1 === n2) { r1.className = 'reel win'; r2.className = 'reel win'; }
+          if (n2 === n3) { r2.className = 'reel win'; r3.className = 'reel win'; }
+          if (n1 === n3) { r1.className = 'reel win'; r3.className = 'reel win'; }
+          msgEl.innerText = '✨ Совпадение! +' + win + ' очков';
+          msgEl.className = 'msg jackpot';
+        } else {
+          msgEl.innerText = 'Мимо! Попробуй ещё раз';
+          msgEl.className = 'msg';
+        }
+
+        balance = balance + win;
+        updateBalance();
+        isSpinning = false;
+        spinBtn.disabled = false;
+      }
+    }, 60);
+  };
+</script>
+</body>
+</html>
+
